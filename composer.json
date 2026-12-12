@@ -1,0 +1,66 @@
+{
+    "name": "nevessoftware/ns-sovereign",
+    "description": "Sovereign Distributed Authentication & Zero-Knowledge Data package on ns-orb (Hybrid PQC, KERI witnesses, UCAN storage pods, dynamic N-scaling).",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "sovereign",
+        "zero-knowledge",
+        "post-quantum",
+        "keri",
+        "ucan",
+        "did",
+        "ns-orb",
+        "reverb"
+    ],
+    "authors": [
+        {
+            "name": "Philip Neves",
+            "homepage": "https://github.com/pneves001"
+        }
+    ],
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../ns-orb",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "illuminate/auth": "^12.0|^13.0",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/contracts": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/filesystem": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0",
+        "nevessoftware/ns-orb": "^1.0|dev-main"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.8|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "NevesSoftware\\Sovereign\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "NevesSoftware\\Sovereign\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "NevesSoftware\\Sovereign\\SovereignServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

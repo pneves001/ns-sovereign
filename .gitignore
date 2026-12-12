@@ -1,0 +1,8 @@
+/vendor/
+/composer.lock
+/.phpunit.result.cache
+/native/rust-crypto/target/
+/native/rust-crypto/Cargo.lock
+/clients/dart-wallet/.dart_tool/
+/clients/dart-wallet/pubspec.lock
+.DS_Store

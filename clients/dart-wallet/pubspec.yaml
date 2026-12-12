@@ -1,0 +1,13 @@
+name: sovereign_wallet
+description: Sovereign User Wallet & Agent for Daravel / Flutter communicating over ns_orb_dart.
+version: 1.0.0
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  ns_orb_dart:
+    path: ../../../ns-orb/ports/dart
+
+dev_dependencies:
+  test: ^1.25.0

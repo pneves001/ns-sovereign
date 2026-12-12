@@ -1,0 +1,105 @@
+module Sovereign {
+  typedef sequence<octet> ByteSeq;
+  typedef sequence<ByteSeq> ByteSeqList;
+  typedef sequence<string> StringList;
+
+  enum AlgorithmSuiteId {
+    SUITE_HYBRID_STANDARD_V1,    // X25519+ML-KEM-768, Ed25519+ML-DSA-65, XChaCha20-Poly1305
+    SUITE_HYBRID_HIGH_V1,        // X25519+ML-KEM-1024, Ed25519+ML-DSA-87, AES-256-GCM
+    SUITE_PQ_ROOT_SLHDSA_128S_V1,// NIST FIPS 205 stateless hash-based root/pre-rotation
+    SUITE_PQ_ROOT_SLHDSA_256S_V1
+  };
+
+  struct KeyRef {
+    ByteSeq blake3_hash; // 32-byte BLAKE3 hash of full HybridPublicKey
+  };
+
+  struct HybridPublicKey {
+    AlgorithmSuiteId suite;
+    ByteSeq classical_key; // Ed25519/X25519 (32B); empty for SLH-DSA root
+    ByteSeq pqc_key;       // ML-DSA-65 (1952B), ML-KEM-768 (1184B), or SLH-DSA
+  };
+
+  struct HybridSignature {
+    AlgorithmSuiteId suite;
+    KeyRef signer_key_ref;
+    ByteSeq classical_sig; // Ed25519 (64B); empty for SLH-DSA root
+    ByteSeq pqc_sig;       // ML-DSA-65 (~3309B) or SLH-DSA (~7856B)
+  };
+
+  struct HybridKemCiphertext {
+    AlgorithmSuiteId suite;
+    KeyRef recipient_key_ref;
+    ByteSeq classical_ephemeral_pub; // X25519 (32B)
+    ByteSeq pqc_ciphertext;          // ML-KEM-768 (1088B)
+    ByteSeq wrapped_dek_nonce;
+    ByteSeq wrapped_dek_ciphertext;
+  };
+
+  struct SignedEnvelope {
+    string domain_separator;   // e.g., "sovereign.v1.key_event", "sovereign.v1.ucan"
+    ByteSeq canonical_payload; // Deterministic CBOR (RFC 8949) bytes
+    HybridSignature signature;
+  };
+
+  struct WitnessReceipt {
+    ByteSeq event_hash;
+    KeyRef witness_key_ref;
+    long long witnessed_at_unix;
+    HybridSignature signature;
+  };
+  typedef sequence<WitnessReceipt> WitnessReceiptList;
+
+  struct KeyStateReply {
+    SignedEnvelope latest_event;
+    WitnessReceiptList quorum_receipts;
+    unsigned short computed_assurance_tier; // 1 (N=1), 2 (N=2-3), 3 (N>=4 diverse)
+  };
+
+  struct EncryptedBlob {
+    AlgorithmSuiteId suite;
+    ByteSeq nonce;
+    ByteSeq ciphertext;
+    ByteSeq associated_data_hash;
+    unsigned long padded_bucket_bytes;
+  };
+
+  struct BlobReadReply {
+    ByteSeq blinded_blob_id;
+    unsigned long long version;
+    EncryptedBlob payload;
+    long long stored_at_unix;
+  };
+
+  struct SyncChangeEntry {
+    ByteSeq blinded_blob_id;
+    unsigned long long version;
+    boolean deleted;
+    long long updated_at_unix;
+  };
+  typedef sequence<SyncChangeEntry> SyncChangeList;
+
+  // Hosted on Go or PHP ORB nodes; federated via Inter-ORB GIOP bridging
+  interface KeyLogService {
+    WitnessReceipt append_event(in SignedEnvelope signed_event);
+    KeyStateReply get_key_state(in ByteSeq identity_root_hash, in unsigned long long min_seq);
+    HybridSignature submit_duplicity_proof(in SignedEnvelope event_a, in SignedEnvelope event_b);
+    HybridSignature heartbeat(in ByteSeq nonce);
+  };
+
+  // Hosted on independent PHP (Laravel + Reverb) ORB nodes; scales N=1 -> N>>1
+  interface AuthService {
+    SignedEnvelope request_challenge(in string tls_origin, in unsigned short min_assurance_tier);
+    boolean verify_auth(in SignedEnvelope signed_auth_response);
+    ByteSeq evaluate_rate_limit(in ByteSeq blinded_account_id, in ByteSeq blinded_token, in unsigned long epoch);
+    boolean refresh_pss_share(in ByteSeq blinded_account_id, in unsigned long new_epoch, in EncryptedBlob share_delta, in SignedEnvelope user_auth);
+  };
+
+  // Zero-knowledge storage pod servant; authorized purely by UCAN SignedEnvelope
+  interface StoragePodService {
+    unsigned long long put_blob(in ByteSeq blinded_blob_id, in unsigned long long expected_version, in EncryptedBlob payload, in SignedEnvelope ucan_token);
+    BlobReadReply get_blob(in ByteSeq blinded_blob_id, in SignedEnvelope ucan_token);
+    boolean delete_blob(in ByteSeq blinded_blob_id, in unsigned long long expected_version, in SignedEnvelope ucan_token);
+    SyncChangeList list_blinded_changes(in ByteSeq sub_vault_blinded_prefix, in long long since_unix, in SignedEnvelope ucan_token);
+  };
+};
